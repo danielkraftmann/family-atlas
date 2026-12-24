@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="referrer" content="no-referrer">
+<title>Family Atlas</title><meta name="description" content="A family tree and photo album. Use the complete family link to open it.">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:#f8f7f2;color:#173b31;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center}main{max-width:470px;text-align:center;margin:30px 18px;padding:38px 22px}h1{font:normal 42px/1.12 Georgia,serif;letter-spacing:-1.2px;margin:16px 0}p{color:#496055}a{color:inherit}form{display:grid;gap:12px;margin:27px auto 0;max-width:360px}input,button{border-radius:12px;border:1px solid #b8c8bd;background:white;padding:14px;font:inherit;width:100%}button{background:#19483c;color:white;border:0;font-weight:600;cursor:pointer}form[hidden]{display:none}small{font-size:13px;color:#52665b}
+</style></head><body>
+<main><svg viewBox="0 0 80 82" width="80" height="82" fill="none" stroke="#285b46" stroke-width="2.5" stroke-linecap="round"><path d="M40 76V20M40 62Q16 60 14 42M40 48Q63 44 64 27M40 38Q27 35 25 22M40 74Q24 72 16 80M40 74Q56 72 64 80"/><g fill="#285b46" stroke="none"><path d="M40 23Q28 12 40 1Q52 12 40 23M25 25Q9 24 10 9Q24 10 25 25M15 47Q1 44 2 30Q17 31 15 47M61 31Q61 15 77 15Q77 30 61 31M49 26Q45 10 59 7Q62 19 49 26"/></g><path d="M49 59Q60 58 66 50"/><path d="M61 56Q63 41 78 40Q79 55 61 56" fill="#b58452" stroke="none"/></svg>
+<h1>Family Atlas</h1><p id="status" role="status">Opening the family album…</p><form hidden id="entry" autocomplete="off"><input required autocomplete="off" type="password" aria-label="Complete family link" placeholder="Paste the complete family link" id="link"><button>Open family tree</button><small>The full link includes the part after the # sign.</small></form>
+<noscript>Enable JavaScript to open this family tree.</noscript></main>
+<script>
+(()=>{const entry=document.getElementById('entry'),status=document.getElementById('status');
+function locked(t){status.textContent=t;entry.hidden=false}
+async function openFamily(){
+const code=location.hash.slice(1);
+if(!/^[a-f0-9]{64}$/.test(code))return locked('Use the complete link your family shared with you.');
+entry.hidden=true;status.textContent='Opening the family album…';
+try{
+const key=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),x=>parseInt(x,16)),{name:'AES-GCM'},false,['decrypt']);
+const response=await fetch('./album.bin',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+if(!response.ok)throw Error('unavailable');
+const bytes=new Uint8Array(await response.arrayBuffer());
+const content=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+const html=new TextDecoder().decode(content);
+document.open();document.write(html);document.close();
+}catch(e){locked(e.name==='OperationError'?'This link could not unlock the album. Please check the full link.':'Could not open the album. Check your connection and try this link in Safari or Chrome.')}
+}
+entry.onsubmit=e=>{e.preventDefault();const box=document.getElementById('link'),value=box.value.trim().split('#').at(-1);box.value='';if(!/^[a-f0-9]{64}$/.test(value))return locked('That link looks incomplete. Please paste the whole family link.');history.replaceState(null,'','#'+value);openFamily()};
+window.addEventListener('hashchange',openFamily);openFamily()})();
+</script></body></html>
