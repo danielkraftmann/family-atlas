@@ -16,7 +16,7 @@ if(!/^[a-f0-9]{64}$/.test(code))return locked('Use the complete link your family
 entry.hidden=true;status.textContent='Opening the family album…';
 try{
 const key=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),x=>parseInt(x,16)),{name:'AES-GCM'},false,['decrypt']);
-const pieces=[["release/3b77771250-00.bin",1800000],["release/3b77771250-01.bin",1800000],["release/3b77771250-02.bin",1800000],["release/3b77771250-03.bin",1800000],["release/3b77771250-04.bin",1800000],["release/3b77771250-05.bin",1800000],["release/3b77771250-06.bin",1800000],["release/3b77771250-07.bin",1800000],["release/3b77771250-08.bin",1800000],["release/3b77771250-09.bin",1800000],["release/3b77771250-10.bin",1800000],["release/3b77771250-11.bin",1800000],["release/3b77771250-12.bin",1800000],["release/3b77771250-13.bin",657267]];
+const pieces=[["release/20721a2881-00.bin",1800000],["release/20721a2881-01.bin",1800000],["release/20721a2881-02.bin",1800000],["release/20721a2881-03.bin",1800000],["release/20721a2881-04.bin",1800000],["release/20721a2881-05.bin",1800000],["release/20721a2881-06.bin",1800000],["release/20721a2881-07.bin",1800000],["release/20721a2881-08.bin",1800000],["release/20721a2881-09.bin",1800000],["release/20721a2881-10.bin",1800000],["release/20721a2881-11.bin",1800000],["release/20721a2881-12.bin",1800000],["release/20721a2881-13.bin",1800000],["release/20721a2881-14.bin",348984]];
 const sealed=Uint8Array.from(atob('/M+CukOFcVOm64OW9Ld2YTPdjP6yxcHt+O5buqXw/sepEplBBt55wdLR+q+NXYdrCVg1r7WHgQkNhDcc'),c=>c.charCodeAt(0));
 const aad=s=>new TextEncoder().encode(s);
 const fromFile=async path=>{
