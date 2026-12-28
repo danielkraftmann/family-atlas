@@ -16,11 +16,38 @@ if(!/^[a-f0-9]{64}$/.test(code))return locked('Use the complete link your family
 entry.hidden=true;status.textContent='Opening the family album…';
 try{
 const key=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),x=>parseInt(x,16)),{name:'AES-GCM'},false,['decrypt']);
-const response=await fetch('./album.bin',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
-if(!response.ok)throw Error('unavailable');
-const bytes=new Uint8Array(await response.arrayBuffer());
-const content=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
-const html=new TextDecoder().decode(content);
+const pieces=[["release/3b77771250-00.bin",1800000],["release/3b77771250-01.bin",1800000],["release/3b77771250-02.bin",1800000],["release/3b77771250-03.bin",1800000],["release/3b77771250-04.bin",1800000],["release/3b77771250-05.bin",1800000],["release/3b77771250-06.bin",1800000],["release/3b77771250-07.bin",1800000],["release/3b77771250-08.bin",1800000],["release/3b77771250-09.bin",1800000],["release/3b77771250-10.bin",1800000],["release/3b77771250-11.bin",1800000],["release/3b77771250-12.bin",1800000],["release/3b77771250-13.bin",657267]];
+const sealed=Uint8Array.from(atob('/M+CukOFcVOm64OW9Ld2YTPdjP6yxcHt+O5buqXw/sepEplBBt55wdLR+q+NXYdrCVg1r7WHgQkNhDcc'),c=>c.charCodeAt(0));
+const aad=s=>new TextEncoder().encode(s);
+const fromFile=async path=>{
+ const r=await fetch('./'+path,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+ if(!r.ok)throw Error('unavailable');
+ return new Uint8Array(await r.arrayBuffer());
+};
+const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:sealed.subarray(0,12),additionalData:aad('family-atlas/key/v4')},key,sealed.subarray(12));
+const albumKey=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+new Uint8Array(raw).fill(0);
+let html;
+try{
+ if(!window.DecompressionStream)throw Error('upgrade');
+ const items=[],total=pieces.length;let done=0,next=0;
+ const worker=async()=>{while(next<total){
+ const i=next++;let bytes=await fromFile(pieces[i][0]);if(bytes.length!==pieces[i][1])throw Error('incomplete');
+ items[i]=bytes;done++;status.textContent='Opening the family album… '+Math.round(done*100/total)+'%';
+ }};
+ await Promise.all(Array.from({length:4},worker));
+ const bytes=new Uint8Array(await new Blob(items).arrayBuffer());items.length=0;
+ const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:aad('family-atlas/v4')},albumKey,bytes.subarray(12));
+ const stream=new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'));
+ html=await new Response(stream).text();
+ if(!html.startsWith('<!DOCTYPE html>')||!html.endsWith('</html>'))throw Error('incomplete');
+}catch(error){
+ status.textContent='The update could not load. Opening the earlier edition…';
+ const fallback=await fromFile('album.bin');
+ const content=await crypto.subtle.decrypt({name:'AES-GCM',iv:fallback.subarray(0,12)},key,fallback.subarray(12));
+ html=new TextDecoder().decode(content);
+ html=html.replace('<body>', '<body><div style="position:fixed;z-index:90000;bottom:12%;left:5%;max-width:90%;padding:12px;border-radius:12px;background:#183d32;color:white;font:15px system-ui">Earlier edition • The latest download failed. <button onclick="location.reload()">Retry</button> <button onclick="this.parentElement.remove()">Dismiss</button></div>');
+}
 document.open();document.write(html);document.close();
 }catch(e){locked(e.name==='OperationError'?'This link could not unlock the album. Please check the full link.':'Could not open the album. Check your connection and try this link in Safari or Chrome.')}
 }
